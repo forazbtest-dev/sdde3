@@ -1,3 +1,4 @@
 flask>=3.0
 tzdata
 qrcode>=7.4
+gunicorn>=27.0.1
