@@ -7,6 +7,7 @@ from flask import (Flask, Response, abort, g, jsonify, redirect,
                    render_template, request, session)
 import qrcode
 from qrcode.image.svg import SvgPathFillImage
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -106,6 +107,8 @@ app.config.update(MAX_CONTENT_LENGTH=5*1024*1024, SESSION_COOKIE_HTTPONLY=True,
                   SESSION_COOKIE_SECURE=os.environ.get("HTTPS") == "1",
                   PERMANENT_SESSION_LIFETIME=timedelta(days=30))
 FAILS, HITS = {}, {}
+if os.environ.get("TRUST_PROXY") == "1":   # خلف nginx أو استضافة: عشان كل عميل يتحسب بعنوانه
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 def db():
     if "db" not in g:
@@ -375,7 +378,7 @@ def order_page():
 def order_new():
     ip, now, f = request.remote_addr, time.time(), request.form
     HITS[ip] = [t for t in HITS.get(ip, []) if now - t < 600]
-    if len(HITS[ip]) >= 10:
+    if len(HITS[ip]) >= 30:
         return bad("طلبات كتير، استنى شوية", 429)
     name, phone = f.get("name", "").strip()[:60], f.get("phone", "").strip()[:15]
     kind, address = f.get("kind"), f.get("address", "").strip()[:200]
@@ -462,7 +465,19 @@ def price_order(oid):
 @app.post("/api/web/<int:oid>/cancel")
 @auth("admin", "cashier")
 def cancel_order(oid):
-    db().execute("UPDATE web_orders SET status='cancelled' WHERE id=? AND status!='paid'", (oid,))
+    c = db()
+    o = c.execute("SELECT * FROM web_orders WHERE id=?", (oid,)).fetchone()
+    if not o or o["status"] in ("paid", "cancelled"):
+        return bad("الطلب مش متاح", 404)
+    c.execute("UPDATE web_orders SET status='cancelled' WHERE id=?", (oid,))
+    if o["kind"] == "delivery" and o["status"] in ("accepted", "proof"):
+        notify(c, f"أوردر {oid} اتلغى", uid=o["driver_id"], role=None if o["driver_id"] else "delivery")
+    return jsonify(ok=True)
+
+@app.post("/api/web/<int:oid>/reject-proof")
+@auth("admin", "cashier")
+def reject_proof(oid):
+    db().execute("UPDATE web_orders SET status='accepted',proof=NULL WHERE id=? AND status='proof'", (oid,))
     return jsonify(ok=True)
 
 @app.post("/api/web/<int:oid>/pay")
