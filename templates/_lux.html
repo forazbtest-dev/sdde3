@@ -1,0 +1,62 @@
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100d0b;--card:#1b1612;--card2:#221b15;--line:#e0b56338;--text:#fbf4e8;--muted:#cbb08a;--money:#f0c56d;--gold:#e0b563;
+--brand:linear-gradient(135deg,#9f2414,#d9611b 60%,#e6a93f);--btn:var(--brand);--btn2:linear-gradient(135deg,#5a1710,#97301c);--tab:#e0b563;--tabtx:#1d1408;
+--panel:linear-gradient(160deg,#241a12,#17110d);--total:linear-gradient(120deg,#5a140c,#a93a17 55%,#c98a2c)}
+.light{color-scheme:light;--bg:#f4ecdd;--card:#fffaf1;--card2:#fbf2e0;--line:#9a702833;--text:#231a14;--muted:#76603f;--money:#9c2a17;--panel:linear-gradient(160deg,#fffdf8,#f7ecd6)}
+/* نجمة دمشقية خفيفة في الخلفية */
+body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23e0b563' stroke-opacity='.07'%3E%3Cpath d='M22 22h28v28H22zM36 16l20 20-20 20-20-20zM0 36h16M56 36h16M36 0v16M36 56v16'/%3E%3C/svg%3E")}
+h1,h2,h3{font-family:'El Messiri',Cairo,serif;letter-spacing:0}
+button,a,.cash,.wal{transition:transform .15s,filter .15s,border-color .15s}
+@media(hover:hover){button:hover{filter:brightness(1.12)}.cash:hover,.wal:hover{transform:translateY(-3px);border-color:var(--gold)}}
+button:active{transform:scale(.97)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select,textarea{font-size:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.app .logo{width:52px;height:52px;border-radius:50% 50% 14px 14px;border:1px solid var(--gold);box-shadow:inset 0 0 0 3px var(--bg);font-family:'El Messiri';font-size:26px}
+.app h1{font-size:26px}.app .btn,.app .ghost,.app .tab{border-radius:12px;padding:8px 18px}
+.app .panel,.app .table,.app .empty,.app .cash{border-radius:20px;box-shadow:0 14px 34px #0003}
+.app .panel{border-top:2px solid var(--gold)}.app .cash{padding:16px}.app .cash img{border-radius:50% 50% 12px 12px;border:1px solid var(--gold);width:64px;height:76px}
+.app .total{border:1px solid var(--gold);border-radius:20px}.app .field{border-radius:12px;background:var(--card2)}
+.app .wal{border-radius:24px;border:1px solid #e0b56366;box-shadow:0 18px 40px #0005}.app th{color:var(--gold);font-size:13px}
+.app dialog{border-top:2px solid var(--gold);box-shadow:0 30px 80px #000a}.app dialog::backdrop{backdrop-filter:blur(5px)}
+.app #toasts{z-index:30}
+@media(min-width:801px){.app header{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px)}}
+
+@media(max-width:800px){
+.app .wrap{padding:0 12px}.app h1{font-size:20px}.app .logo{width:44px;height:44px}
+.app header .between>.row:last-child{width:100%}
+.app header .between>.row:last-child button{flex:1 1 auto;white-space:nowrap;font-size:13px;padding:6px 10px}
+.app .lock{backdrop-filter:blur(7px);background:#000a}
+.app .lock b{font-size:24px}
+/* شريط التنقل تحت على الموبايل */
+.app header nav.row{position:fixed;inset:auto 0 0 0;z-index:15;margin:0;gap:0;overflow:visible;background:var(--card);border-top:1px solid var(--gold);border-radius:20px 20px 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0006}
+.app nav .tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:6px 0;font-size:0;color:var(--muted)}
+.app nav .tab::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.app nav .tab::after{content:attr(data-s);font-size:11px;white-space:nowrap}
+.app nav .tab.on{background:#e0b56322;color:var(--money)}
+.app [data-t=day]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11l9-8 9 8v10h-6v-6H9v6H3z'/%3E%3C/svg%3E")}
+.app [data-t=ord]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 8h14l1 13H4zM9 8V6a3 3 0 016 0v2h-2V6a1 1 0 00-2 0v2z'/%3E%3C/svg%3E")}
+.app [data-t=inv]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2zm3 5v2h8V7zm0 5v2h8v-2z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+.app [data-t=num]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h16v3h2v12H3zm12 8v3h4v-3z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+.app [data-t=arc]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 4h18v5H3zm1 6h16v11H4zm5 3v2h6v-2z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+.app [data-t=usr]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='5'/%3E%3Cpath d='M3 22c0-11 18-11 18 0z'/%3E%3C/svg%3E")}
+.app footer{padding-bottom:110px}.app #toasts{bottom:96px}
+.app dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.app .total b{font-size:26px}
+/* الجداول تبقى كروت */
+.app .table{background:none;border:0;box-shadow:none;white-space:normal}.app table,.app tbody,.app tr,.app td{display:block}.app tr:first-child{display:none}
+.app tr{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;padding:6px 0}
+.app td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 14px;text-align:left;overflow-wrap:anywhere}
+.app td::before{content:attr(data-l);color:var(--muted);flex:none}
+}
+.auth{background-color:var(--bg);color:var(--text);padding:16px}
+.auth form{box-sizing:border-box;width:min(380px,100%);padding:32px 26px;border-radius:200px 200px 24px 24px;border:1px solid var(--gold);background:var(--panel);padding-top:64px;text-align:center;box-shadow:0 30px 70px #0008}
+.auth h2{font-size:28px;color:var(--money)}.auth input:not([type=checkbox]){width:100%;box-sizing:border-box;background:var(--bg);border-color:var(--line)}.auth button{background:var(--brand);padding:14px}
+.shop{background-color:var(--bg);color:var(--text)}
+.shop header{background:var(--total);border-bottom:2px solid var(--gold);border-radius:0 0 50% 50%/0 0 40px 40px;padding:36px 16px 64px}
+.shop header h1{font-size:40px}.shop main{width:min(520px,100% - 24px)}
+.shop .card,.shop ol{background:var(--card);border-color:var(--line);box-shadow:0 14px 34px #0005;position:relative}
+.shop .go{background:var(--brand);box-shadow:0 10px 24px #d9611b44}.shop .two input:checked+span{background:var(--tab)}
+.app .lock{backdrop-filter:blur(7px);background:#000a}
+</style>

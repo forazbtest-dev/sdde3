@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>نظام الدفع الإلكتروني - البيت السوري</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -49,13 +49,15 @@ input,select,textarea{font-size:16px;max-width:100%}dialog{max-height:90dvh;over
 @media(max-width:800px){header{position:static}nav.row{flex-wrap:nowrap;overflow-x:auto}nav .tab{white-space:nowrap}
 .total{flex-direction:column;gap:8px;text-align:center}.num{font-size:24px}.btn,.ghost,.tab{min-height:44px}
 body{padding-bottom:env(safe-area-inset-bottom)}}
-</style></head><body>
+</style>
+{% include '_lux.html' %}
+</head><body class="app">
 <header><div class="wrap">
  <div class="row between">
   <div class="row"><div class="logo">ب</div><div><small>البيت السوري • فرع القنطرة شرق</small><h1>نظام الدفع الإلكتروني</h1><small id="who"></small></div></div>
   <div class="row"><button class="ghost" id="theme"></button><button class="btn" id="roll">ترحيل اليومية وبداية جديدة</button><button class="btn alt" id="todayBtn">يومية اليوم</button><button class="ghost" id="bell">🔔</button><button class="ghost" id="out">خروج</button></div>
  </div>
- <nav class="row"><button class="tab" data-t="day">اليومية والتجميع</button><button class="tab" data-t="ord">الطلبات</button><button class="tab" data-t="inv">فواتيري</button><button class="tab" data-t="num">أرقام التحويل</button><button class="tab" data-t="arc">الأرشيف والتقويم</button><button class="tab" data-t="usr">إدارة الحسابات</button></nav>
+ <nav class="row"><button class="tab" data-t="day" data-s="اليومية">اليومية والتجميع</button><button class="tab" data-t="ord" data-s="الطلبات">الطلبات</button><button class="tab" data-t="inv" data-s="فواتيري">فواتيري</button><button class="tab" data-t="num" data-s="المحافظ">أرقام التحويل</button><button class="tab" data-t="arc" data-s="الأرشيف">الأرشيف والتقويم</button><button class="tab" data-t="usr" data-s="الحسابات">إدارة الحسابات</button></nav>
 </div></header>
 <main class="wrap" id="main"></main>
 <footer class="wrap"><div class="row between"><span>البيت السوري • فرع القنطرة شرق</span><span id="saved"></span></div></footer>
@@ -174,6 +176,8 @@ main.addEventListener('click',async e=>{const d=e.target.closest('button')?.data
  }catch(err){fail(err)}});
 
 dlg.addEventListener('close',()=>{if(tab=='ord')load().catch(fail)});
+// عناوين الأعمدة لكروت الموبايل
+new MutationObserver(()=>main.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>d.dataset.l=h[i]))})).observe(main,{childList:true,subtree:true});
 // الإشعارات
 const seenKey='seen'+ME.id;
 const seen={get(){try{return +localStorage[seenKey]||0}catch{return 0}},set(v){try{localStorage[seenKey]=v}catch{}}};

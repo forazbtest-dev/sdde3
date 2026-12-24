@@ -1,10 +1,12 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>تسجيل الدخول</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap" rel="stylesheet">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#12100f;color:#fff;font-family:Cairo,sans-serif}
 form{background:#1e1a17;border:1px solid #3a2c20;border-radius:24px;padding:28px;width:min(340px,86vw);display:grid;gap:14px}
 input,button{font:inherit;padding:12px;border-radius:12px;border:1px solid #3a2c20;background:#12100f;color:#fff}
 button{border:0;background:linear-gradient(90deg,#ff2d00,#ffb300);font-weight:800}</style>
-<form method="post"><h2 style="margin:0">البيت السوري • الدخول</h2><small>الإدارة: admin • الكاشير: cashier • الدليفري: حسابه</small>
+{% include '_lux.html' %}
+
+<body class="auth"><form method="post"><h2 style="margin:0">البيت السوري • الدخول</h2><small>الإدارة: admin • الكاشير: cashier • الدليفري: حسابه</small>
 <input name="username" placeholder="اسم المستخدم" autocomplete="username" required autofocus>
 <input type="password" name="password" placeholder="كلمة المرور" required autocomplete="current-password">
 <label><input type="checkbox" name="remember" checked> افتكرني على الجهاز ده</label>
