@@ -64,6 +64,10 @@ def init_db():
     for col, typ in (("qr", "BLOB"), ("qr_type", "TEXT")):
         if col not in have:
             c.execute(f"ALTER TABLE wallets ADD COLUMN {col} {typ}")
+    have = {r["name"] for r in c.execute("PRAGMA table_info(wallets)")}
+    for col in ("adj_day TEXT", "adj_used INTEGER NOT NULL DEFAULT 0"):
+        if col.split()[0] not in have:
+            c.execute("ALTER TABLE wallets ADD COLUMN " + col)
     if "sender" not in {r["name"] for r in c.execute("PRAGMA table_info(operations)")}:
         c.execute("ALTER TABLE operations ADD COLUMN sender TEXT")
     c.execute("UPDATE users SET active=0 WHERE role='cashier' AND username!='cashier'")
@@ -209,6 +213,10 @@ def used(c, wid, column, value):
     return c.execute(f"SELECT COALESCE(SUM(amount),0) FROM operations WHERE wallet_id=? AND {column}",
                      (wid, value)).fetchone()[0]
 
+def spent_today(c, w, day):
+    # adj_used: تصحيح المالك للمتبقي اليومي، وبيسقط مع يومية جديدة
+    return used(c, w["id"], "day=?", day) + (w["adj_used"] if w["adj_day"] == day else 0)
+
 @app.get("/api/state")
 @auth()
 def state():
@@ -228,6 +236,7 @@ def state():
         if w["opening_month"] == today[:7]:
             spent += w["opening_used"]
         w["remaining"] = None if w["monthly"] is None else max(0, w["monthly"] - spent)
+        w["left_day"] = None if w["daily"] is None else max(0, w["daily"] - spent_today(c, w, today))
         w["has_qr"] = w.pop("qr") is not None
         w.pop("qr_type")
         if not admin:
@@ -303,7 +312,7 @@ def add_operation():
     month += w["opening_used"] if w["opening_month"] == day[:7] else 0
     if w["monthly"] is not None and month + amount > w["monthly"]:
         return bad("المبلغ يتجاوز الحد الشهري للرقم")
-    if w["daily"] is not None and used(c, wid, "day=?", day) + amount > w["daily"]:
+    if w["daily"] is not None and spent_today(c, w, day) + amount > w["daily"]:
         return bad("المبلغ يتجاوز الحد اليومي للرقم")
     c.execute("""INSERT INTO operations(day,created_at,cashier_id,wallet_id,wallet_number,order_no,
                  ref,amount,proof,proof_type,proof_sha,sender) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -360,7 +369,7 @@ def over_limit(c, w, day, amount):
     month = used(c, w["id"], "substr(day,1,7)=?", day[:7])
     month += w["opening_used"] if w["opening_month"] == day[:7] else 0
     return ((w["monthly"] is not None and month + amount > w["monthly"]) or
-            (w["daily"] is not None and used(c, w["id"], "day=?", day) + amount > w["daily"]))
+            (w["daily"] is not None and spent_today(c, w, day) + amount > w["daily"]))
 
 def read_image(field):
     up = request.files.get(field)
@@ -615,6 +624,29 @@ def edit_user(uid):
         if len(str(j["password"])) < 6:
             return bad("كلمة المرور 6 حروف على الأقل")
         db().execute("UPDATE users SET password=? WHERE id=?", (generate_password_hash(str(j["password"])), uid))
+    return jsonify(ok=True)
+
+@app.post("/api/wallets/<int:wid>/limits")
+@owner
+def wallet_limits(wid):
+    j, c = request.get_json(silent=True) or {}, db()
+    try:
+        monthly, daily, left = (None if str(j.get(k, "")).strip() == "" else round(float(j[k]) * 100)
+                                for k in ("monthly", "daily", "left"))
+    except (ValueError, OverflowError):
+        return bad("اكتب أرقام صحيحة")
+    if any(v is not None and not 0 <= v <= 10_000_000_000 for v in (monthly, daily, left)):
+        return bad("راجع المبالغ")
+    if left is not None and (daily is None or left > daily):
+        return bad("المتبقي اليومي لازم يكون أقل من أو يساوي الحد اليومي")
+    c.execute("BEGIN IMMEDIATE")
+    if not c.execute("UPDATE wallets SET monthly=?,daily=? WHERE id=?", (monthly, daily, wid)).rowcount:
+        return bad("الرقم مش موجود", 404)
+    if left is not None:
+        day = business_day()
+        c.execute("UPDATE wallets SET adj_day=?,adj_used=? WHERE id=?",
+                  (day, daily - left - used(c, wid, "day=?", day), wid))
+    c.execute("COMMIT")
     return jsonify(ok=True)
 
 @app.get("/sw.js")

@@ -91,14 +91,15 @@ function dayView(){return `<section class="row between"><div><h2 style="margin:0
  <div class="row"><button class="ghost" data-shift="-1">› اليوم السابق</button><input type="date" class="ghost" id="pick" value="${S.day}"><button class="ghost" data-shift="1">اليوم التالي ‹</button>${S.day==S.today?'<button class="btn" id="add">+ عملية جديدة</button>':''}</div></section>
  ${summary(S.ops)}<input class="field" id="search" placeholder="🔍 بحث: رقم الأوردر، رقم العملية، اسم الكاشير، الرقم المحوَّل عليه، التاريخ" value="${esc(q)}">
  <section><div class="row between"><h2>جدول العمليات الكامل</h2><small id="cnt"></small></div><div id="tbl"></div></section>`}
+const bar=(t,left,max)=>`<div class="meter"><div><span>${t}</span><span>${egp(left)} من ${egp(max)}</span></div><i><b style="width:${Math.min(100,left/max*100)}%"></b></i></div>`;
 function numView(){const names={etisalat:'اتصالات كاش',vodafone:'فودافون كاش',instapay:'انستا باي'};
  return `<section><h1 style="font-size:40px">أرقام التحويل</h1><small>${S.wallets.length} أرقام معتمدة فقط. الرقم المغلق يحتفظ بلونه الأصلي وتظهر عليه علامة الإغلاق.</small></section>
  <section class="grid">${S.wallets.map(w=>`<div class="wal ${w.type}"><div class="row between"><span class="pill">${names[w.type]}</span><span class="pill">${w.closed?'مغلق':'متاح'}</span></div>
  <div class="num">${esc(w.number)}</div><div>${esc(w.owner)}</div><div class="two"><div class="box">الحد الشهري<br>${w.monthly==null?'من غير حد شهري مسجّل':egp(w.monthly)}</div><div class="box">المتبقي<br>${w.remaining==null?'—':egp(w.closed?0:w.remaining)}</div></div>
  ${w.has_qr?`<a href="/qr/${w.id}" target="_blank" style="color:#fff">عرض الـ QR</a>`:''}
- ${w.daily?`<div style="font-size:13px;margin-top:8px">الحد اليومي: ${egp(w.daily)}</div>`:''}
+ ${w.monthly?bar('الشهري',w.closed?0:w.remaining,w.monthly):''}${w.daily?bar('المتبقي النهارده',w.closed?0:w.left_day,w.daily):''}
  ${w.closed?'<div class="lock"><i>🔒</i><b>CLOSED</b><span>رقم مغلق مؤقتاً</span></div>':''}
- <div class="row"><button class="mini" data-toggle="${w.id}">${w.closed?'فتح الرقم':'إغلاق الرقم'}</button><button class="mini" data-edit="${w.id}">تعديل الرقم</button><button class="mini" data-qr="${w.id}">${w.has_qr?'تغيير QR':'رفع QR'}</button></div></div>`).join('')}</section>`}
+ <div class="row"><button class="mini" data-toggle="${w.id}">${w.closed?'فتح الرقم':'إغلاق الرقم'}</button><button class="mini" data-edit="${w.id}">تعديل الرقم</button><button class="mini" data-lim="${w.id}">الحدود</button><button class="mini" data-qr="${w.id}">${w.has_qr?'تغيير QR':'رفع QR'}</button></div></div>`).join('')}</section>`}
 function arcView(){return `<section><small>قاعدة بيانات المالك • تُحفظ البيانات لمدة 5 سنوات</small><h2>الأرشيف</h2><small>اختر أي يوم لعرض يوميته كاملة.</small></section>
  <section class="grid">${S.days.map(d=>`<button class="field" data-day="${d.day}" style="text-align:right">${longDay(d.day)}<small>${d.n} تحويلة • ${egp(d.total)}</small></button>`).join('')||'<div class="empty">الأرشيف فاضي لسه.</div>'}</section>
  <section class="panel">📅 اختيار يوم من التقويم<input type="date" class="field" id="pick" value="${S.day}"></section>
@@ -131,7 +132,9 @@ main.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
   <button class="btn">حفظ العملية</button> <button type="button" class="ghost" data-x>إلغاء</button></form>`)
  }catch(err){fail(err)}});
 dlg.addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;
- try{const f=e.target;if(f.dataset.wallet){await post('/api/wallets/'+f.dataset.wallet,Object.fromEntries(new FormData(f)));dlg.close();return load()}
+ try{const f=e.target;if(f.dataset.limits){await post(`/api/wallets/${f.dataset.limits}/limits`,Object.fromEntries(new FormData(f)));dlg.close();return load()}
+  if(f.dataset.pass){await post(f.dataset.pass,Object.fromEntries(new FormData(f)));dlg.close();return load()}
+  if(f.dataset.wallet){await post('/api/wallets/'+f.dataset.wallet,Object.fromEntries(new FormData(f)));dlg.close();return load()}
   if(f.dataset.price){const v=new FormData(f);await post(`/api/web/${f.dataset.price}/price`,{...Object.fromEntries(v),items:v.getAll('n').map((n,i)=>[n,v.getAll('p')[i]])});dlg.close();return load()}
   const u=f.dataset.pay?`/api/web/${f.dataset.pay}/pay`:'/api/operations';await api(u,{method:'POST',body:new FormData(f)});dlg.close();await load()}catch(err){fail(err);b.disabled=false}});
 dlg.addEventListener('click',async e=>{if(e.target.dataset.x!==undefined)dlg.close();
@@ -169,8 +172,9 @@ main.addEventListener('click',async e=>{const d=e.target.closest('button')?.data
  if(d.pay)payDialog(d.pay);
  if(d.cancel&&confirm('إلغاء الطلب؟')){await post(`/api/web/${d.cancel}/cancel`);await load()}
  if(d.act){const u=S.users.find(u=>u.id==d.act);await post('/api/users/'+u.id,{active:!u.active});await load()}
- if(d.pw){const p=prompt('كلمة المرور الجديدة:');if(p)await post('/api/users/'+d.pw,{password:p})}
- if(d.cpw){const p=prompt('كلمة مرور الكاشير (6 حروف على الأقل):');if(p){await post('/api/cashier-password',{password:p});await load()}}
+ if(d.pw)passDialog('/api/users/'+d.pw,'كلمة مرور الدليفري');
+ if(d.lim)limDialog(d.lim);
+ if(d.cpw)passDialog('/api/cashier-password','كلمة مرور الكاشير');
  if(d.qr){const i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';
   i.onchange=async()=>{const f=new FormData();f.append('qr',i.files[0]);try{await api(`/api/wallets/${d.qr}/qr`,{method:'POST',body:f});await load()}catch(err){fail(err)}};i.click()}
  }catch(err){fail(err)}});
@@ -178,6 +182,11 @@ main.addEventListener('click',async e=>{const d=e.target.closest('button')?.data
 dlg.addEventListener('close',()=>{if(tab=='ord')load().catch(fail)});
 // عناوين الأعمدة لكروت الموبايل
 new MutationObserver(()=>main.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>d.dataset.l=h[i]))})).observe(main,{childList:true,subtree:true});
+const pound=v=>v==null?'':v/100;
+function limDialog(id){const w=S.wallets.find(w=>w.id==id),inp=(n,l,v,p='')=>`<label>${l}<input class="field" name="${n}" type="number" min="0" step="0.01" value="${v}" placeholder="${p}"></label>`;
+ modal(`<h2>حدود الرقم ${esc(w.number)}</h2><form data-limits="${w.id}">${inp('monthly','الحد الشهري (فاضي = من غير حد)',pound(w.monthly))}${inp('daily','الحد اليومي (فاضي = من غير حد)',pound(w.daily))}${inp('left','تعديل المتبقي النهارده (سيبه فاضي لو مش هتغيره)','',w.left_day==null?'':'الحالي: '+pound(w.left_day))}<button class="btn">حفظ الحدود</button> <button type="button" class="ghost" data-x>إلغاء</button></form>`)}
+function passDialog(url,title){modal(`<h2>${title}</h2><form data-pass="${url}"><label>كلمة المرور الجديدة<input class="field" name="password" type="password" minlength="6" autocomplete="new-password" required></label><button class="btn">حفظ</button> <button type="button" class="ghost" data-x>إلغاء</button></form>`)}
+document.querySelector('nav').addEventListener('click',()=>{main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter')});
 // الإشعارات
 const seenKey='seen'+ME.id;
 const seen={get(){try{return +localStorage[seenKey]||0}catch{return 0}},set(v){try{localStorage[seenKey]=v}catch{}}};

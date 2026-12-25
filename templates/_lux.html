@@ -59,4 +59,17 @@ input,select,textarea{font-size:16px}
 .shop .card,.shop ol{background:var(--card);border-color:var(--line);box-shadow:0 14px 34px #0005;position:relative}
 .shop .go{background:var(--brand);box-shadow:0 10px 24px #d9611b44}.shop .two input:checked+span{background:var(--tab)}
 .app .lock{backdrop-filter:blur(7px);background:#000a}
+.app .meter{margin-top:10px;font-size:12px}.app .meter div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.app .meter i{display:block;height:7px;border-radius:9px;background:#0007;overflow:hidden}.app .meter b{display:block;height:100%;background:linear-gradient(90deg,#fff1c4,#e0b563);border-radius:9px;transition:width .6s}
+.app h2,.auth h2{background:linear-gradient(100deg,var(--money),#fff1c4 45%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}.light h2{background:none;color:var(--text)}
+.app h2 .ico{color:var(--gold)}
+.app .panel,.app .cash{background:linear-gradient(155deg,var(--card2),var(--card) 70%);border:1px solid var(--line)}
+.app .wal{outline:1px solid #ffe9b033;outline-offset:-7px;overflow:hidden}
+.app .btn,.shop .go,.auth button{position:relative;overflow:hidden;border:1px solid #ffdf9a66;box-shadow:0 8px 22px #c4571a40}
+.app .btn::after,.shop .go::after,.auth button::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%);transform:translateX(120%);transition:transform .7s}
+@media(hover:hover){.app .btn:hover::after,.shop .go:hover::after,.auth button:hover::after{transform:translateX(-120%)}}
+.enter>*,.shop main,.auth form{animation:rise .45s both}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.app #toasts .toast{border:1px solid var(--gold);box-shadow:0 14px 30px #0008;animation:rise .35s both}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+@media(min-width:1500px){.app .wrap{max-width:1440px}}
 </style>
