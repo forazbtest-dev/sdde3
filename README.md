@@ -12,17 +12,27 @@
 (بتحتاج HTTPS أو localhost، وبتوصل طول ما الموقع مفتوح).
 
 ## قاعدة البيانات
-sqlite3 في data/albait.db وبتتعمل لوحدها.
+sqlite3 في database/storage/albait.db وبتتعمل لوحدها.
 على السيرفر خليها على القرص الإضافي: DB_PATH=/path/to/disk/albait.db
 
 ## على الإنترنت
 شغّله خلف HTTPS مع HTTPS=1 وبسيرفر زي gunicorn:  pip install gunicorn && gunicorn -w 1 app:app
 
 ## نسخة احتياطية
-    sqlite3 data/albait.db ".backup backup.db"
+    sqlite3 database/storage/albait.db ".backup backup.db"
 
 ## طلبات العملاء
 اطبع QR صفحة الطلب من تبويب "الطلبات" (لازم الموقع على الإنترنت؛ لو الرابط غلط حدّد PUBLIC_URL).
 حساب الكاشير الموحد (cashier) كلمة مروره بيحددها الأدمن من "إدارة الحسابات".
 بعد التحديث شغّل: pip install -r requirements.txt
 لو الموقع ورا nginx أو استضافة وسيطة شغّله بـ TRUST_PROXY=1.
+
+## تقسيم المشروع
+- app.py: التشغيل، config.py: الإعدادات
+- database/: الاتصال، schema.sql، الترقيات، البيانات الأولية، وملف القاعدة في storage/
+- routes/: ملف لكل قسم. core/: الصلاحيات. services/: الحدود والإشعارات والصور
+- templates/ و static/css و static/js: الواجهة
+- tests/smoke.py: اختبار سريع (python tests/smoke.py)
+
+لإضافة قسم جديد: اعمل ملف في routes/ فيه Blueprint وضيفه في routes/__init__.py.
+لو عندك قاعدة قديمة في data/ بتتنسخ لوحدها أول تشغيل.

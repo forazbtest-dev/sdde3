@@ -1,0 +1,18 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#12100f;color:#fff8ee;font-family:Cairo,sans-serif;font-weight:600;padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(120deg,#ff2d00,#ff8500 60%,#ffb300);padding:28px 20px 56px;text-align:center;border-radius:0 0 32px 32px}
+header h1{margin:0;font-size:32px;font-weight:900}header p{margin:0}
+main{width:min(460px,100% - 24px);margin:-36px auto 24px}
+.card{background:#1e1a17;border:1px solid #3a2c20;border-radius:22px;padding:18px;margin-bottom:12px}
+input,textarea,button{font:inherit;font-size:16px;color:inherit;border-radius:12px;border:1px solid #3a2c20;background:#12100f;padding:12px;width:100%;min-width:0}
+button{cursor:pointer;font-weight:800;min-height:48px}.go{border:0;background:linear-gradient(90deg,#ff2d00,#ff9500);color:#fff}
+:focus-visible{outline:3px solid #ffc233;outline-offset:2px}
+form{display:grid;gap:12px}.two,.item{display:grid;gap:8px;grid-template-columns:1fr 1fr}.item{grid-template-columns:1fr 72px 48px}
+.two input{position:absolute;opacity:0;width:1px}.two span{display:block;text-align:center;padding:12px;border:1px solid #3a2c20;border-radius:12px;cursor:pointer}
+.two input:checked+span{background:#ffb300;color:#1a1208;font-weight:900}.two input:focus-visible+span{outline:3px solid #ffc233}
+ol{display:flex;list-style:none;padding:0;margin:0 0 12px;gap:6px;font-size:12px;text-align:center;background:#1e1a17;border:1px solid #3a2c20;border-radius:16px;padding:10px}
+li{flex:1;border-top:5px solid #3a2c20;padding-top:6px;color:#d9b98c}li.on{border-color:#ffb300;color:#fff8ee}
+.bill{background:#fffaf0;color:#1b1520;border-radius:16px;padding:14px 16px}.bill div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #dcc9a0;padding:6px 0}
+.bill .sum{border:0;font-size:22px;font-weight:900;color:#b3261e}
+img{display:block;width:min(240px,100%);margin:12px auto;background:#fff;padding:8px;border-radius:14px}
+.num{font-size:28px;font-weight:900;direction:ltr;text-align:center;color:#ffc233}p{margin:8px 0}#err{color:#ff8a75;text-align:center}
