@@ -4,7 +4,7 @@ os.environ.update(DB_PATH=os.path.join(tempfile.mkdtemp(),'t.db'),ADMIN_PASSWORD
 import app
 def login(u,p):
     c=app.app.test_client(); c.post('/login',data=dict(username=u,password=p,remember='on'))
-    return c,{'X-CSRF':re.search(r'CSRF="([^"]+)"',c.get('/').get_data(as_text=True))[1]}
+    return c,{'X-CSRF':re.search(r'BOOT0="([^"]+)"',c.get('/').get_data(as_text=True))[1]}
 a,A=login('admin','secret123')
 print(a.post('/api/cashier-password',json={'password':'123456'},headers=A).status_code,a.post('/api/users',json=dict(name='d',username='drv',password='123456'),headers=A).status_code)
 c,C=login('cashier','123456'); d,D=login('drv','123456'); u=app.app.test_client(); png=b'\x89PNG\r\n\x1a\nz'

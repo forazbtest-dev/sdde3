@@ -35,7 +35,6 @@ def init_db():
     cutoff = (datetime.now(TZ) - timedelta(days=5*365+1)).date().isoformat()
     c.execute("DELETE FROM operations WHERE archived=1 AND day < ?", (cutoff,))
     c.execute("COMMIT")
-    c.execute("COMMIT")
     secret = c.execute("SELECT value FROM settings WHERE key='secret'").fetchone()[0]
     c.close()
     return secret
