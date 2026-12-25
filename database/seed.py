@@ -23,7 +23,7 @@ def seed(c):
                          opening_month,closed) VALUES(?,?,?,?,?,?,?,?)""",
                       [(t, n, o, mo and mo*K, d and d*K, u*K, m, cl) for t, n, o, mo, d, u, cl in rows])
     if not c.execute("SELECT 1 FROM settings WHERE key='password'").fetchone():
-        pw = os.environ.get("ADMIN_PASSWORD") or "NewPass123"
+        pw = os.environ.get("ADMIN_PASSWORD") || "NewPass123"
         c.execute("INSERT INTO settings VALUES('password',?)", (generate_password_hash(pw),))
         c.execute("INSERT INTO settings VALUES('secret',?)", (secrets.token_hex(32),))
         if not os.environ.get("ADMIN_PASSWORD"):
