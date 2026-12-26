@@ -10,6 +10,8 @@ from config import TZ
 from core.http import bad
 from core.security import auth
 from core.security import owner
+from flask import g
+from services.fraud import inspect
 from database import business_day
 from database import db
 from services.limits import spent_today
@@ -40,6 +42,14 @@ def add_operation():
             return bad("صورة التحويل لازم تكون JPG أو PNG أو WEBP")
         sha = hashlib.sha256(img).hexdigest()
     c, day = db(), business_day()
+    if g.user["role"] == "cashier":
+        cashier = g.user["cashier_id"]
+    pix = None
+    if img:
+        try:
+            pix = inspect(c, img)[0]
+        except ValueError as e:
+            return bad(str(e))
     c.execute("BEGIN IMMEDIATE")   # يمنع تجاوز الحد عند التسجيل المتزامن
     w = c.execute("SELECT * FROM wallets WHERE id=?", (wid,)).fetchone()
     if not w or not c.execute("SELECT 1 FROM cashiers WHERE id=?", (cashier,)).fetchone():
@@ -57,9 +67,9 @@ def add_operation():
     if w["daily"] is not None and spent_today(c, w, day) + amount > w["daily"]:
         return bad("المبلغ يتجاوز الحد اليومي للرقم")
     c.execute("""INSERT INTO operations(day,created_at,cashier_id,wallet_id,wallet_number,order_no,
-                 ref,amount,proof,proof_type,proof_sha,sender) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 ref,amount,proof,proof_type,proof_sha,sender,pix) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
               (day, datetime.now(TZ).isoformat(timespec="seconds"), cashier, wid, w["number"],
-               order_no, ref, amount, img, kind, sha, f.get("sender", "").strip()[:20]))
+               order_no, ref, amount, img, kind, sha, f.get("sender", "").strip()[:20], pix))
     c.execute("COMMIT")
     return jsonify(ok=True)
 

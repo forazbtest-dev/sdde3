@@ -1,4 +1,5 @@
 """البيت السوري - نقطة تشغيل الموقع"""
+import gzip
 import os
 import posixpath
 from datetime import timedelta
@@ -29,7 +30,18 @@ def create_app():
         r.headers["X-Content-Type-Options"] = "nosniff"
         r.headers["X-Frame-Options"] = "DENY"
         r.headers["Referrer-Policy"] = "no-referrer"
-        r.headers["Cache-Control"] = "no-store"
+        if request.path.startswith(PUBLIC_STATIC):
+            r.headers["Cache-Control"] = "public, max-age=300"
+            r.direct_passthrough = False
+        else:
+            r.headers["Cache-Control"] = "no-store"
+        text = r.mimetype.startswith("text/") or r.mimetype in ("application/json", "application/javascript")
+        if r.status_code == 200 and text and "gzip" in request.headers.get("Accept-Encoding", ""):
+            data = r.get_data()
+            if len(data) > 1000:
+                r.set_data(gzip.compress(data, 5))
+                r.headers["Content-Encoding"] = "gzip"
+                r.headers["Vary"] = "Accept-Encoding"
         return r
 
     @app.before_request
@@ -47,4 +59,6 @@ def create_app():
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)))
+    from waitress import serve
+    serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
+          threads=6, connection_limit=1000, backlog=1024)

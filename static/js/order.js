@@ -5,6 +5,7 @@ async function send(u,b){const r=await fetch(u,{method:'POST',body:b}),j=await r
 const row=()=>`<div class="item"><input class="n" placeholder="اسم الصنف" maxlength="60" required><input class="q" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="الكمية" required><button type="button" class="del" aria-label="حذف الصنف">✕</button></div>`;
 const radio=(v,t,c)=>`<label><input type="radio" name="kind" value="${v}" ${c}><span>${t}</span></label>`;
 const form=()=>`<form id="f"><div class="card"><div class="two">${radio('pickup','استلام من الفرع','checked')}${radio('delivery','توصيل','')}</div></div>
+<div class="card"><p>هتدفع بإيه؟</p><div class="two"><label><input type="radio" name="method" value="instapay" required><span>إنستا باي</span></label><label><input type="radio" name="method" value="cash"><span>محفظة كاش</span></label></div></div>
 <div class="card"><p>طلبك</p><div id="items" style="display:grid;gap:8px">${row()}</div><p><button type="button" id="more">+ صنف تاني</button></p><textarea id="note" rows="2" maxlength="150" placeholder="ملاحظات (اختياري)"></textarea></div>
 <div class="card" style="display:grid;gap:8px"><input name="name" placeholder="اسمك" autocomplete="name" value="${esc(mem.get('name')||'')}" required><input name="phone" type="tel" placeholder="رقم الموبايل (11 رقم)" autocomplete="tel" pattern="[0-9]{11}" maxlength="11" value="${esc(mem.get('phone')||'')}" required><input name="address" id="addr" placeholder="العنوان بالتفصيل" maxlength="200" hidden></div>
 <button class="go">إرسال الطلب</button></form>`;

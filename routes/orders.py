@@ -16,6 +16,7 @@ from config import TZ
 from core.http import bad
 from core.security import auth
 from database import business_day
+from services.fraud import inspect
 from database import db
 from services.limits import over_limit
 from services.notifications import notify
@@ -31,7 +32,8 @@ def price_order(oid):
     try:
         items = [[str(n)[:100], round(float(p) * 100)] for n, p in j["items"]]
         fee = round(float(j.get("fee") or 0) * 100)
-        wid, cashier = int(j["wallet_id"]), int(j["cashier_id"])
+        wid = int(j["wallet_id"])
+        cashier = g.user["cashier_id"] if g.user["role"] == "cashier" else int(j["cashier_id"])
         driver = int(j["driver_id"]) if j.get("driver_id") else None
         total = sum(p for _, p in items) + fee
     except (KeyError, ValueError, TypeError, OverflowError):
@@ -42,6 +44,9 @@ def price_order(oid):
     w = c.execute("SELECT * FROM wallets WHERE id=? AND closed=0", (wid,)).fetchone()
     if not w or not c.execute("SELECT 1 FROM cashiers WHERE id=?", (cashier,)).fetchone():
         return bad("اختار الكاشير ورقم مفتوح")
+    o = c.execute("SELECT method FROM web_orders WHERE id=?", (oid,)).fetchone()
+    if not o or (o["method"] and (w["type"] == "instapay") != (o["method"] == "instapay")):
+        return bad("الحساب ده مش مناسب لطريقة دفع العميل")
     waiting = c.execute("""SELECT COALESCE(SUM(total),0) FROM web_orders WHERE wallet_id=? AND id!=?
                            AND status IN('priced','accepted','proof')""", (wid, oid)).fetchone()[0]
     if over_limit(c, w, business_day(), total + waiting):
@@ -75,20 +80,40 @@ def reject_proof(oid):
 
 
 @bp.post("/api/web/<int:oid>/pay")
-@auth()
+@auth("admin", "cashier", "delivery")
 def pay_order(oid):
     c, f = db(), request.form
     ref, sender = f.get("ref", "").strip().upper()[:60], f.get("sender", "").strip()[:30]
-    if not ref or not sender:
+    driver_upload = g.user["role"] == "delivery"
+    if not sender or (not driver_upload and not ref):
         return bad("اكتب رقم العملية والرقم اللي اتحول منه")
     img, kind = read_image("proof")
-    if img and not kind:
-        return bad("صورة التحويل لازم تكون JPG أو PNG أو WEBP")
+    if (img and not kind) or (driver_upload and not img):
+        return bad("صوّر التحويل (JPG أو PNG أو WEBP)")
     c.execute("BEGIN IMMEDIATE")
     o = c.execute("SELECT * FROM web_orders WHERE id=? AND status IN('accepted','proof')", (oid,)).fetchone()
-    mine = o and (g.user["role"] != "delivery" or (o["kind"] == "delivery" and o["driver_id"] in (None, g.user["id"])))
+    mine = o and (not driver_upload or (o["kind"] == "delivery" and o["driver_id"] in (None, g.user["id"])))
     if not mine:
         return bad("الطلب مش متاح", 404)
+    pix, flags = o["pix"], o["flags"]
+    if img:
+        try:
+            pix, flags = inspect(c, img, oid)
+        except ValueError as e:
+            return bad(str(e))
+    if driver_upload:
+        # الدليفري بيرفع الصورة بس؛ التسجيل بعد ما الكاشير يتأكد من وصول الفلوس
+        c.execute("UPDATE web_orders SET status='proof',sender=?,proof=?,proof_type=?,pix=?,flags=?,driver_id=? WHERE id=?",
+                  (sender, img, kind, pix, flags, g.user["id"], oid))
+        notify(c, f"طلب {oid}: الدليفري رفع صورة التحويل", role="cashier")
+        c.execute("COMMIT")
+        return jsonify(ok=True)
+    try:
+        received = round(float(f.get("received", "")) * 100)
+    except (ValueError, OverflowError):
+        received = None
+    if received != o["total"] or f.get("verified") != "1":
+        return bad("اتأكد من تطبيق المحفظة: المبلغ اللي وصل لازم يساوي إجمالي الطلب")
     if not img:
         img, kind = o["proof"], o["proof_type"]
     sha = hashlib.sha256(img).hexdigest() if img else None
@@ -99,10 +124,10 @@ def pay_order(oid):
     if over_limit(c, w, day, o["total"]):
         notify(c, f"تنبيه: الرقم {w['number']} عدّى الحد", role="admin")
     op = c.execute("""INSERT INTO operations(day,created_at,cashier_id,wallet_id,wallet_number,order_no,ref,amount,
-                      proof,proof_type,proof_sha,sender) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      proof,proof_type,proof_sha,sender,pix) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                    (day, datetime.now(TZ).isoformat(timespec="seconds"), o["cashier_id"], w["id"], w["number"],
-                    str(oid), ref, o["total"], img, kind, sha, sender)).lastrowid
-    driver = g.user["id"] if g.user["role"] == "delivery" else o["driver_id"]
+                    str(oid), ref, o["total"], img, kind, sha, sender, pix)).lastrowid
+    driver = o["driver_id"]
     c.execute("UPDATE web_orders SET status='paid',sender=?,op_id=?,driver_id=?,proof=NULL WHERE id=?", (sender, op, driver, oid))
     for role in ("admin", "cashier"):
         notify(c, f"طلب {oid} اتسجل مدفوع", role=role)

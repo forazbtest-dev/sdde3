@@ -1,4 +1,7 @@
 """مسارات dashboard"""
+from datetime import datetime
+from config import TZ
+from flask import Response
 from flask import Blueprint
 from flask import abort
 from flask import current_app
@@ -37,10 +40,10 @@ def state():
         w["has_qr"] = w.pop("qr") is not None
         w.pop("qr_type")
         if not admin:
-            w = {k: w[k] for k in ("id", "type", "number", "owner", "closed", "has_qr")}
+            w = {k: w[k] for k in ("id", "type", "number", "owner", "closed", "has_qr", "remaining", "left_day")}
         wallets.append(w)
     sql = """SELECT o.id,o.created_at,o.name,o.phone,o.kind,o.address,o.request,o.items,o.fee,o.total,o.wallet_id,
-             o.driver_id,o.sender,o.status,o.proof IS NOT NULL has_proof,w.number,w.owner FROM web_orders o
+             o.driver_id,o.sender,o.status,o.method,o.flags,o.proof IS NOT NULL has_proof,w.number,w.owner FROM web_orders o
              LEFT JOIN wallets w ON w.id=o.wallet_id
              WHERE (o.status NOT IN('paid','cancelled') OR substr(o.created_at,1,10)>=?)"""
     args = [today]
@@ -53,12 +56,19 @@ def state():
     if not admin:
         if me["role"] == "delivery":
             current, wallets, cashiers = [], [], []
+        else:
+            current = [o for o in current if o["cashier_id"] == me["cashier_id"]]
+            cashiers = [k for k in cashiers if k["id"] == me["cashier_id"]]
         return jsonify(today=today, day=day, ops=current, wallets=wallets,
-                       cashiers=cashiers, orders=orders, drivers=drivers)
-    users = [dict(r) for r in c.execute("SELECT id,name,username,role,active FROM users WHERE role='delivery' ORDER BY id")]
-    has_cashier = c.execute("SELECT 1 FROM users WHERE username='cashier' AND active=1").fetchone() is not None
+                       cashiers=cashiers, orders=orders, drivers=drivers,
+                       on_shift=bool(c.execute("SELECT shift_start FROM users WHERE id=?", (me["id"],)).fetchone()[0]))
+    users = [dict(r) for r in c.execute("""SELECT id,name,username,role,active,cashier_id,last_seen,shift_start
+             FROM users WHERE role='delivery' OR cashier_id IS NOT NULL ORDER BY role,id""")]
+    for u in users:
+        seen = u["last_seen"]
+        u["online"] = bool(u["active"] and seen and (datetime.now(TZ) - datetime.fromisoformat(seen)).total_seconds() < 90)
     return jsonify(
-        orders=orders, drivers=drivers, users=users, has_cashier=has_cashier,
+        orders=orders, drivers=drivers, users=users,
         today=today, day=day, ops=current, archive_ops=all_ops, wallets=wallets,
         cashiers=cashiers,
         days=[dict(r) for r in c.execute("""SELECT day,COUNT(*) n,SUM(amount) total FROM operations
@@ -79,5 +89,7 @@ def notes():
 @bp.get("/photo/<int:cid>")
 @auth()
 def photo(cid):
-    r = db().execute("SELECT photo FROM cashiers WHERE id=?", (cid,)).fetchone() or abort(404)
+    r = db().execute("SELECT photo,photo_blob,photo_type FROM cashiers WHERE id=?", (cid,)).fetchone() or abort(404)
+    if r["photo_blob"]:
+        return Response(r["photo_blob"], mimetype=r["photo_type"])
     return current_app.send_static_file(r["photo"])

@@ -1,8 +1,8 @@
-function usrView(){return `<section><h2>حساب الكاشير الموحد</h2><div class="panel"><p>اسم المستخدم: cashier • ${S.has_cashier?'متفعّل':'لسه من غير كلمة مرور'}</p><button class="btn" data-cpw="1">${S.has_cashier?'تغيير':'تحديد'} كلمة المرور</button></div></section>
- <section><h2>حسابات الدليفري</h2><form id="uf" class="panel"><div class="grid"><input class="field" name="name" placeholder="الاسم" required><input class="field" name="username" placeholder="اسم المستخدم" required><input class="field" name="password" type="password" placeholder="كلمة المرور (6 حروف+)" minlength="6" autocomplete="new-password" required><button class="btn">إضافة دليفري</button></div></form></section>
- <section class="grid">${S.users.map(u=>`<div class="cash"><div><div>${esc(u.name)}</div><small>${esc(u.username)}</small><button class="ghost" data-act="${u.id}">${u.active?'إيقاف':'تفعيل'}</button> <button class="ghost" data-pw="${u.id}">كلمة مرور جديدة</button></div></div>`).join('')}</section>`}
+const when=t=>t?t.slice(0,16).replace('T',' '):'—';
+function usrView(){const card=u=>`<div class="panel staff">${u.cashier_id?`<img src="/photo/${u.cashier_id}?v=${Date.now()}" alt="" onerror="this.hidden=true">`:''}<div><b>${esc(u.name)}</b><small>${u.role=='cashier'?'كاشير':'دليفري'} • ${esc(u.username)}</small><span class="dot ${u.online?'on':''}">${u.online?'متصل دلوقتي':'آخر ظهور '+when(u.last_seen)}</span>${u.role=='cashier'?`<small>${u.shift_start?'🟢 في الشيفت من '+when(u.shift_start):'خارج الشيفت'}</small>`:''}<div class="row"><button class="ghost" data-act="${u.id}">${u.active?'إيقاف':'تفعيل'}</button><button class="ghost" data-pw="${u.id}">كلمة المرور</button>${u.cashier_id?`<button class="ghost" data-photo="${u.id}">الصورة</button>`:''}</div></div></div>`;
+ return `<section><h2>حساب جديد</h2><form id="uf" class="panel"><div class="grid"><select class="field" name="role"><option value="cashier">كاشير</option><option value="delivery">دليفري</option></select><select class="field" name="cashier_id"><option value="">كاشير جديد</option>${S.cashiers.filter(c=>!S.users.some(u=>u.cashier_id==c.id)).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><input class="field" name="name" placeholder="الاسم" required><input class="field" name="username" placeholder="اسم المستخدم" required><input class="field" name="password" type="password" placeholder="كلمة المرور (6 حروف+)" minlength="6" autocomplete="new-password" required><label>صورة الكاشير<input class="field" name="photo" type="file" accept="image/*"></label><button class="btn">إضافة</button></div></form></section><section class="grid">${S.users.map(card).join('')}</section>`}
 main.addEventListener('input',e=>{if(e.target.id=='oq'){oq=e.target.value;fillOrders()}});
-main.addEventListener('submit',async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));try{if(e.target.id=='ff'){F=v;await loadInv()}else{await post('/api/users',v);await load()}}catch(err){fail(err)}});
+main.addEventListener('submit',async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));try{if(e.target.id=='ff'){F=v;await loadInv()}else{await api('/api/users',{method:'POST',body:new FormData(e.target)});await load()}}catch(err){fail(err)}});
 main.addEventListener('click',async e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
  try{
  if(d.price)priceDialog(d.price);
@@ -12,11 +12,13 @@ main.addEventListener('click',async e=>{const d=e.target.closest('button')?.data
  if(d.act){const u=S.users.find(u=>u.id==d.act);await post('/api/users/'+u.id,{active:!u.active});await load()}
  if(d.pw)passDialog('/api/users/'+d.pw,'كلمة مرور الدليفري');
  if(d.lim)limDialog(d.lim);
- if(d.cpw)passDialog('/api/cashier-password','كلمة مرور الكاشير');
+ if(d.shift){await post('/api/shift',{on:!S.on_shift});await load()}
+ if(d.photo){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=new FormData();f.append('photo',i.files[0]);try{await api(`/api/users/${d.photo}/photo`,{method:'POST',body:f});await load()}catch(err){fail(err)}};i.click()}
  if(d.qr){const i=document.createElement('input');i.type='file';i.accept='image/jpeg,image/png,image/webp';
   i.onchange=async()=>{const f=new FormData();f.append('qr',i.files[0]);try{await api(`/api/wallets/${d.qr}/qr`,{method:'POST',body:f});await load()}catch(err){fail(err)}};i.click()}
  }catch(err){fail(err)}});
 
+setInterval(()=>{if(tab=='usr'&&!dlg.open&&!main.contains(document.activeElement))load().catch(()=>{})},30000);
 dlg.addEventListener('close',()=>{if(tab=='ord')load().catch(fail)});
 // عناوين الأعمدة لكروت الموبايل
 new MutationObserver(()=>main.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tr').forEach(r=>[...r.querySelectorAll('td')].forEach((d,i)=>d.dataset.l=h[i]))})).observe(main,{childList:true,subtree:true});

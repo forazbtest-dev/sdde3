@@ -6,6 +6,11 @@ from werkzeug.security import generate_password_hash
 import sqlite3
 from core.http import bad
 from core.security import owner
+from datetime import datetime
+from flask import g
+from config import TZ
+from core.security import auth
+from services.uploads import read_image
 from database import db
 
 bp = Blueprint("admin", __name__)
@@ -31,31 +36,52 @@ def invoices():
     return jsonify(rows=[dict(r) for r in db().execute(sql + " ORDER BY o.id DESC", args)])
 
 
-@bp.post("/api/cashier-password")
-@owner
-def cashier_password():
-    pw = str((request.get_json(silent=True) or {}).get("password", ""))
-    if len(pw) < 6:
-        return bad("كلمة المرور 6 حروف على الأقل")
-    db().execute("""INSERT INTO users(name,username,password,role) VALUES('الكاشير','cashier',?,'cashier')
-                    ON CONFLICT(username) DO UPDATE SET password=excluded.password,role='cashier',active=1""",
-                 (generate_password_hash(pw),))
-    return jsonify(ok=True)
-
-
 @bp.post("/api/users")
 @owner
 def add_user():
-    j, c = request.get_json(silent=True) or {}, db()
-    name, user = str(j.get("name", "")).strip()[:60], str(j.get("username", "")).strip().lower()[:30]
-    pw, role = str(j.get("password", "")), j.get("role")
-    if not name or not user or user in ("admin", "cashier") or len(pw) < 6:
-        return bad("اكتب الاسم واسم مستخدم (غير admin و cashier) وكلمة مرور 6 حروف على الأقل")
-    try:
-        c.execute("INSERT INTO users(name,username,password,role) VALUES(?,?,?,'delivery')",
-                  (name, user, generate_password_hash(pw)))
-    except sqlite3.IntegrityError:
+    f, c = request.form, db()
+    name, user = f.get("name", "").strip()[:60], f.get("username", "").strip().lower()[:30]
+    pw, role = f.get("password", ""), f.get("role")
+    if not name or not user or user == "admin" or len(pw) < 6 or role not in ("cashier", "delivery"):
+        return bad("اكتب الاسم واسم المستخدم وكلمة مرور 6 حروف على الأقل")
+    img, kind = read_image("photo")
+    if img and not kind:
+        return bad("الصورة لازم تكون JPG أو PNG أو WEBP")
+    c.execute("BEGIN IMMEDIATE")
+    if c.execute("SELECT 1 FROM users WHERE username=?", (user,)).fetchone():
         return bad("اسم المستخدم موجود", 409)
+    cid = None
+    if role == "cashier":
+        cid = f.get("cashier_id", "")
+        if not cid:
+            cid = c.execute("INSERT INTO cashiers(name,photo) VALUES(?,'')", (name,)).lastrowid
+        elif not c.execute("SELECT 1 FROM cashiers WHERE id=?", (cid,)).fetchone():
+            return bad("الكاشير غير موجود")
+        if img:
+            c.execute("UPDATE cashiers SET photo_blob=?,photo_type=? WHERE id=?", (img, kind, cid))
+    c.execute("INSERT INTO users(name,username,password,role,cashier_id) VALUES(?,?,?,?,?)",
+              (name, user, generate_password_hash(pw), role, cid))
+    c.execute("COMMIT")
+    return jsonify(ok=True)
+
+
+@bp.post("/api/users/<int:uid>/photo")
+@owner
+def user_photo(uid):
+    img, kind = read_image("photo")
+    if not kind:
+        return bad("الصورة لازم تكون JPG أو PNG أو WEBP")
+    db().execute("UPDATE cashiers SET photo_blob=?,photo_type=? WHERE id=(SELECT cashier_id FROM users WHERE id=?)",
+                 (img, kind, uid))
+    return jsonify(ok=True)
+
+
+@bp.post("/api/shift")
+@auth("cashier")
+def shift():
+    on = (request.get_json(silent=True) or {}).get("on")
+    db().execute("UPDATE users SET shift_start=? WHERE id=?",
+                 (datetime.now(TZ).isoformat(timespec="seconds") if on else None, g.user["id"]))
     return jsonify(ok=True)
 
 

@@ -5,6 +5,8 @@ from flask import redirect
 from flask import request
 from flask import session
 from functools import wraps
+from datetime import datetime
+from config import TZ
 from database import db
 
 def admin_hash():
@@ -19,6 +21,10 @@ def current_user():
         u = dict(id=0, name="المالك", role="admin", cashier_id=None, password=admin_hash())
     else:
         u = db().execute("SELECT * FROM users WHERE id=? AND active=1", (uid,)).fetchone()
+    if u and uid:
+        now = datetime.now(TZ)
+        if not u["last_seen"] or (now - datetime.fromisoformat(u["last_seen"])).total_seconds() > 30:
+            db().execute("UPDATE users SET last_seen=? WHERE id=?", (now.isoformat(timespec="seconds"), uid))
     # تغيير كلمة المرور أو إيقاف الحساب بيخرج كل الأجهزة
     return dict(u) if u and session.get("v") == u["password"][-16:] else None
 
