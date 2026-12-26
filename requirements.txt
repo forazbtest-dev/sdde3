@@ -1,4 +1,6 @@
 flask>=3.0
 tzdata
 qrcode>=7.4
+Pillow>=10
+waitress>=3
 gunicorn
