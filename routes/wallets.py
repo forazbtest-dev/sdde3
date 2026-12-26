@@ -42,7 +42,7 @@ def wallet_limits(wid):
     try:
         monthly, daily, left = (None if str(j.get(k, "")).strip() == "" else round(float(j[k]) * 100)
                                 for k in ("monthly", "daily", "left"))
-    except (ValueError, OverflowError):
+    except (ValueError, TypeError, OverflowError):
         return bad("اكتب أرقام صحيحة")
     if any(v is not None and not 0 <= v <= 10_000_000_000 for v in (monthly, daily, left)):
         return bad("راجع المبالغ")

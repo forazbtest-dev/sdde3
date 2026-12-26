@@ -1,4 +1,6 @@
 """الصور والـ QR"""
+import io
+from PIL import Image, ImageOps
 from flask import Response
 from flask import abort
 from flask import request
@@ -21,3 +23,15 @@ def qr_response(wid):
     if not r or r["qr"] is None:
         abort(404)
     return Response(r["qr"], mimetype=r["qr_type"])
+
+
+def shrink(img, kind):
+    """يصغر صور الكاميرا الكبيرة قبل الحفظ عشان القاعدة ما تتقلش."""
+    if not img or len(img) < 600_000:
+        return img, kind
+    im = Image.open(io.BytesIO(img))
+    im = ImageOps.exif_transpose(im).convert("RGB")
+    im.thumbnail((1600, 1600))
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=85)
+    return out.getvalue(), "image/jpeg"

@@ -17,7 +17,7 @@ PUBLIC_STATIC = ("/static/css/", "/static/js/")
 def create_app():
     app = Flask(__name__)
     app.secret_key = init_db()
-    app.config.update(MAX_CONTENT_LENGTH=5 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True,
+    app.config.update(MAX_CONTENT_LENGTH=15 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True,
                       SESSION_COOKIE_SAMESITE="Lax",
                       SESSION_COOKIE_SECURE=os.environ.get("HTTPS") == "1",
                       PERMANENT_SESSION_LIFETIME=timedelta(days=30))
@@ -50,6 +50,10 @@ def create_app():
         path = posixpath.normpath(request.path)
         if path.startswith("/static/") and not path.startswith(PUBLIC_STATIC) and not current_user():
             abort(404)
+
+    @app.errorhandler(413)
+    def too_big(_):
+        return {"error": "الصورة كبيرة أوي، الحد 15 ميجا"}, 413
 
     for bp in BLUEPRINTS:
         app.register_blueprint(bp)

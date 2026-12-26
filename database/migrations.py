@@ -13,9 +13,9 @@ def migrate(c):
     if "sender" not in {r["name"] for r in c.execute("PRAGMA table_info(operations)")}:
         c.execute("ALTER TABLE operations ADD COLUMN sender TEXT")
     c.execute("UPDATE users SET active=0 WHERE role='cashier' AND cashier_id IS NULL")   # الحساب الموحد القديم
-    for table, cols in (("users", ("last_seen TEXT", "shift_start TEXT")),
+    for table, cols in (("users", ("last_seen TEXT", "shift_start TEXT", "logout_at TEXT")),
                         ("cashiers", ("photo_blob BLOB", "photo_type TEXT")),
-                        ("web_orders", ("method TEXT", "pix TEXT", "flags TEXT")),
+                        ("web_orders", ("method TEXT", "pix TEXT", "flags TEXT", "paid_day TEXT")),
                         ("operations", ("pix TEXT",))):
         have = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
         for col in cols:

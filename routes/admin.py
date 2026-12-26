@@ -33,7 +33,21 @@ def invoices():
     if a.get("num"):
         sql += " AND (instr(o.wallet_number,?) OR instr(COALESCE(o.sender,''),?))"
         args += [a["num"], a["num"]]
-    return jsonify(rows=[dict(r) for r in db().execute(sql + " ORDER BY o.id DESC", args)])
+    rows = [dict(r) for r in db().execute(sql, args)]
+    # طلبات النقدي مالهاش رقم محفظة، فبتختفي لو بتفلتر برقم
+    if not a.get("num"):
+        sql = """SELECT o.id,o.created_at,o.id order_no,'' ref,o.total amount,'نقدي' wallet_number,'' sender,0 has_proof,
+                 k.name cashier,o.name customer,o.kind,o.fee,o.items,u.name driver FROM web_orders o
+                 JOIN cashiers k ON k.id=o.cashier_id LEFT JOIN users u ON u.id=o.driver_id
+                 WHERE o.method='cod' AND o.status='paid'"""
+        args = []
+        for key, cond in (("from", "substr(o.created_at,1,16)>=?"), ("to", "substr(o.created_at,1,16)<=?"),
+                          ("cashier", "o.cashier_id=?"), ("kind", "o.kind=?")):
+            if a.get(key):
+                sql += " AND " + cond
+                args.append(a[key])
+        rows += [dict(r) for r in db().execute(sql, args)]
+    return jsonify(rows=sorted(rows, key=lambda r: r["created_at"], reverse=True))
 
 
 @bp.post("/api/users")
@@ -57,6 +71,8 @@ def add_user():
             cid = c.execute("INSERT INTO cashiers(name,photo) VALUES(?,'')", (name,)).lastrowid
         elif not c.execute("SELECT 1 FROM cashiers WHERE id=?", (cid,)).fetchone():
             return bad("الكاشير غير موجود")
+        elif c.execute("SELECT 1 FROM users WHERE cashier_id=?", (cid,)).fetchone():
+            return bad("الكاشير ده ليه حساب", 409)
         if img:
             c.execute("UPDATE cashiers SET photo_blob=?,photo_type=? WHERE id=?", (img, kind, cid))
     c.execute("INSERT INTO users(name,username,password,role,cashier_id) VALUES(?,?,?,?,?)",

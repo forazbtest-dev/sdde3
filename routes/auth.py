@@ -13,6 +13,8 @@ import time
 from core.security import admin_hash
 from core.security import auth
 from core.security import current_user
+from datetime import datetime
+from config import TZ
 from database import db
 
 bp = Blueprint("auth", __name__)
@@ -56,6 +58,9 @@ def index():
 @bp.post("/logout")
 @auth()
 def logout():
+    if g.user["id"]:
+        now = datetime.now(TZ).isoformat(timespec="seconds")
+        db().execute("UPDATE users SET last_seen=?,logout_at=?,shift_start=NULL WHERE id=?", (now, now, g.user["id"]))
     session.clear()
     return jsonify(ok=True)
 

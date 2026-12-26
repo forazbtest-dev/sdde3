@@ -22,7 +22,7 @@ bp = Blueprint("operations", __name__)
 
 
 @bp.post("/api/operations")
-@auth("admin", "cashier")
+@owner
 def add_operation():
     f = request.form
     order_no, ref = f.get("order_no", "").strip()[:40], f.get("ref", "").strip().upper()[:60]

@@ -12,12 +12,12 @@ function arcView(){return `<section><small>قاعدة بيانات المالك 
  <section class="panel">📅 اختيار يوم من التقويم<input type="date" class="field" id="pick" value="${S.day}"></section>
  ${summary(S.archive_ops)}<section><h3>عمليات ${longDay(S.day)} في الأرشيف</h3>${table(S.archive_ops)}</section>`}
 function fill(){const r=rows();$('#tbl').innerHTML=table(r);$('#cnt').textContent=`يوم ${longDay(S.day)} • ${ar(r.length)} عملية`}
-function shiftBtn(){if(ME.role!='cashier'||tab!='ord'&&tab!='day')return;main.insertAdjacentHTML('afterbegin',`<button class="${S.on_shift?'ghost':'btn'}" data-shift="1">${S.on_shift?'🟢 في الشيفت • إنهاء':'بدء الشيفت'}</button>`)}
+function shiftBtn(){if(ME.role!='cashier'||tab!='ord'&&tab!='day')return;main.insertAdjacentHTML('afterbegin',`<button class="${S.on_shift?'ghost':'btn'}" data-duty="1">${S.on_shift?'🟢 في الشيفت • إنهاء':'بدء الشيفت'}</button>`)}
 function render(){
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
- main.innerHTML={day:dayView,num:numView,arc:arcView,ord:ordView,usr:usrView,inv:invView}[tab]();
+ main.innerHTML={day:dayView,num:numView,arc:arcView,ord:ordView,usr:usrView,rep:repView,inv:invView}[tab]();
  if(tab=='day')fill();
- shiftBtn();if(tab=='ord')fillOrders();if(tab=='inv')loadInv();
+ shiftBtn();if(tab=='ord')fillOrders();if(tab=='inv')loadInv();if(tab=='rep')loadRep().catch(fail);
  $('#saved').textContent=admin?'إجمالي العمليات المحفوظة: '+S.saved:''}
 function modal(html){dlg.innerHTML=html+'<p id="err" style="color:#ff6b55"></p>';dlg.showModal()}
 const fail=e=>$('#err')&&dlg.open?$('#err').textContent=e.message:alert(e.message);

@@ -11,6 +11,8 @@ from config import TZ
 from core.http import bad
 import os
 from services.fraud import inspect
+from core.http import digits
+from services.uploads import shrink
 from database import db
 from services.notifications import notify
 from services.uploads import qr_response
@@ -35,13 +37,13 @@ def order_new():
     HITS[ip] = [t for t in HITS.get(ip, []) if now - t < 600]
     if len(HITS[ip]) >= int(os.environ.get("ORDER_LIMIT", 60)):
         return bad("طلبات كتير، استنى شوية", 429)
-    name, phone = f.get("name", "").strip()[:60], f.get("phone", "").strip()[:15]
+    name, phone = f.get("name", "").strip()[:60], digits(f.get("phone", "").strip())[:15]
     kind, address = f.get("kind"), f.get("address", "").strip()[:200]
     text = f.get("request", "").strip()[:800]
     if not name or not text or not (phone.isdigit() and len(phone) == 11) or kind not in ("pickup", "delivery") or (kind == "delivery" and not address):
         return bad("اكتب الاسم ورقم الموبايل (11 رقم) والطلب، والعنوان لو توصيل")
     method = f.get("method")
-    if method not in ("instapay", "cash"):
+    if method not in ("instapay", "cash", "cod") or (method == "cod" and kind != "delivery"):
         return bad("اختار طريقة الدفع")
     token, c = secrets.token_urlsafe(16), db()
     c.execute("BEGIN IMMEDIATE")   # حفظة واحدة للطلب وإشعاراته أسرع تحت الضغط
@@ -58,7 +60,7 @@ def order_new():
 def order_status(token):
     o, c = find(token), db()
     out = {k: o[k] for k in ("id", "name", "kind", "request", "items", "fee", "total", "status", "method")}
-    if o["status"] == "accepted":
+    if o["status"] == "accepted" and o["method"] != "cod":
         w = c.execute("SELECT number,owner,qr IS NOT NULL has_qr FROM wallets WHERE id=? AND closed=0",
                       (o["wallet_id"],)).fetchone()
         out["wallet"] = dict(w) if w else None
@@ -68,14 +70,14 @@ def order_status(token):
 @bp.get("/order/<token>/qr")
 def order_qr(token):
     o = find(token)
-    return qr_response(o["wallet_id"]) if o["status"] == "accepted" else abort(404)
+    return qr_response(o["wallet_id"]) if o["status"] == "accepted" and o["wallet_id"] else abort(404)
 
 
 @bp.post("/order/<token>/answer")
 def order_answer(token):
     o, c = find(token), db()
     status = "accepted" if request.form.get("ok") == "1" else "cancelled"
-    if not c.execute("UPDATE web_orders SET status=? WHERE id=? AND status='priced'", (status, o["id"])).rowcount:
+    if not c.execute("UPDATE web_orders SET status=? WHERE id=? AND (status='priced' OR (status='new' AND ?='cancelled'))", (status, o["id"], status)).rowcount:
         return bad("الطلب اتغير، حدّث الصفحة", 409)
     text = f"طلب {o['id']}: العميل {'وافق على السعر' if status == 'accepted' else 'رفض السعر'}"
     notify(c, text, role="cashier")
@@ -95,6 +97,7 @@ def order_proof(token):
         pix, flags = inspect(c, img, o["id"])
     except ValueError as e:
         return bad(str(e))
+    img, kind = shrink(img, kind)
     if not c.execute("UPDATE web_orders SET status='proof',pix=?,flags=?,sender=?,proof=?,proof_type=? WHERE id=? AND status='accepted'",
                      (pix, flags, sender, img, kind, o["id"])).rowcount:
         return bad("الطلب اتغير، حدّث الصفحة", 409)

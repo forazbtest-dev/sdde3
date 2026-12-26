@@ -7,7 +7,7 @@ function alertUser(t){const d=document.createElement('div');d.className='toast';
  if(window.Notification?.permission=='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('البيت السوري',{body:t,dir:'rtl'}))}
 async function poll(){try{const j=await api('/api/notes');if(!j.notes)return;notes=j.notes;
  const top=notes[0]?.id||0,fresh=notes.filter(n=>n.id>(last??seen.get()));
- if(fresh.length){fresh.slice(0,3).forEach(n=>alertUser(n.text));if(last!==null&&!dlg.open&&tab!='usr'&&tab!='inv')await load()}
+ if(fresh.length){fresh.slice(0,3).forEach(n=>alertUser(n.text));if(last!==null&&!dlg.open&&tab!='usr'&&tab!='inv'&&tab!='rep')await load()}
  last=top;badge()}catch{}}
 $('#bell').onclick=async()=>{if(window.Notification?.permission=='default')await Notification.requestPermission();
  modal(`<h2>الإشعارات</h2>${notes.map(n=>`<p>${esc(n.text)}<small>${esc(n.created_at.slice(0,16).replace('T',' '))}</small></p>`).join('')||'<p>مفيش إشعارات لسه.</p>'}<button class="ghost" data-x>إغلاق</button>`);

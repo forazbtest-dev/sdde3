@@ -62,11 +62,11 @@ def state():
         return jsonify(today=today, day=day, ops=current, wallets=wallets,
                        cashiers=cashiers, orders=orders, drivers=drivers,
                        on_shift=bool(c.execute("SELECT shift_start FROM users WHERE id=?", (me["id"],)).fetchone()[0]))
-    users = [dict(r) for r in c.execute("""SELECT id,name,username,role,active,cashier_id,last_seen,shift_start
+    users = [dict(r) for r in c.execute("""SELECT id,name,username,role,active,cashier_id,last_seen,shift_start,logout_at
              FROM users WHERE role='delivery' OR cashier_id IS NOT NULL ORDER BY role,id""")]
     for u in users:
         seen = u["last_seen"]
-        u["online"] = bool(u["active"] and seen and (datetime.now(TZ) - datetime.fromisoformat(seen)).total_seconds() < 90)
+        u["online"] = bool(u["active"] and seen and seen > (u["logout_at"] or "") and (datetime.now(TZ) - datetime.fromisoformat(seen)).total_seconds() < 90)
     return jsonify(
         orders=orders, drivers=drivers, users=users,
         today=today, day=day, ops=current, archive_ops=all_ops, wallets=wallets,
