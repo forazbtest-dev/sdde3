@@ -10,6 +10,7 @@ def connect():
     c = sqlite3.connect(DB_PATH, timeout=15, isolation_level=None)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys=ON")
+    c.execute("PRAGMA synchronous=NORMAL")
     return c
 
 

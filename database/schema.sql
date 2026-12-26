@@ -26,3 +26,7 @@ CREATE TABLE IF NOT EXISTS web_orders(id INTEGER PRIMARY KEY, token TEXT NOT NUL
   items TEXT, fee INTEGER NOT NULL DEFAULT 0, total INTEGER, wallet_id INTEGER, cashier_id INTEGER,
   driver_id INTEGER, sender TEXT, proof BLOB, proof_type TEXT, status TEXT NOT NULL DEFAULT 'new', op_id INTEGER);
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY, uid INTEGER, role TEXT, text TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ops_wallet ON operations(wallet_id, day);
+CREATE INDEX IF NOT EXISTS ops_proof ON operations(proof_sha);
+CREATE INDEX IF NOT EXISTS web_status ON web_orders(status, wallet_id);
+CREATE INDEX IF NOT EXISTS notes_to ON notes(uid, role, id);
